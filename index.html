@@ -100,13 +100,21 @@ details.bulk-import{margin-top:18px;border:1px solid var(--line);border-radius:1
 }
 @page{size:letter landscape;margin:0}
 @media print{body{background:#fff}.controls,.preview-head{display:none!important}.app{display:block;height:auto;overflow:visible}.preview-wrap{padding:0;overflow:visible}.pages{display:block}.page{width:11in;height:8.5in;box-shadow:none;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}}
+.app-nav{display:flex;gap:16px;margin-bottom:20px;font-size:13px}.app-nav a{color:#0754ae;font-weight:bold}
+/* Two-page generator switch. */
+.app-nav{display:flex;gap:4px;padding:4px;margin:0 0 20px;background:#e8eef7;border:1px solid #d6dbe3;border-radius:10px;width:100%;flex-shrink:0;font-size:13px}
+.app-nav a{display:flex;flex:1;align-items:center;justify-content:center;min-width:0;min-height:36px;padding:9px 8px;border-radius:7px;color:#17375f;text-align:center;text-decoration:none;font-size:13px;font-weight:650;line-height:1.25;transition:background-color .15s,color .15s,box-shadow .15s}
+.app-nav a:hover{background:#dce6f4;color:#0754ae}
+.app-nav a[aria-current="page"]{background:#0754ae;color:#fff;box-shadow:0 1px 3px rgba(22,35,58,.16)}
+.app-nav a[aria-current="page"]:hover{background:#06458f}
+.app-nav a:focus-visible{outline:2px solid #0754ae;outline-offset:2px}
 </style>
 </head>
 <body>
 <div class="app">
 <section class="controls">
 <div class="control-form">
-<h1>Name Tag Generator</h1>
+<nav class="app-nav" aria-label="Generators"><a href="index.html" aria-current="page">Name tags</a><a href="key-labels.html">Key envelope labels</a></nav><h1>Name Tag Generator</h1>
 <p class="lede">Enter a building, room number, and one or more student names. Each entry generates a print-ready name tag using the Residence Life template.</p>
 <label for="location">Building and room number</label><input id="location" placeholder="Building and Room Number">
 <label for="names">Student names</label><textarea id="names" placeholder="First Last&#10;First Last"></textarea>
@@ -294,5 +302,20 @@ $('tagList').addEventListener('scroll',updateTagListEdges,{passive:true});
 new ResizeObserver(updateTagListEdges).observe($('tagList'));
 render();
 editTag(editing);
+
+// Keep this page's work for the current browser tab, including navigation and refresh.
+function saveNameTagSession(){try{sessionStorage.setItem('reslife.nameTags.v1',JSON.stringify({tags,editing,location:$('location').value,names:$('names').value,bulkOpen:document.querySelector('details.bulk-import').open}))}catch{}}
+try{
+ const saved=JSON.parse(sessionStorage.getItem('reslife.nameTags.v1')||'null');
+ if(saved&&Array.isArray(saved.tags)&&saved.tags.length&&saved.tags.every(t=>typeof t.location==='string'&&Array.isArray(t.names)&&t.names.every(n=>typeof n==='string'))){
+  tags.splice(0,tags.length,...saved.tags);editing=Number.isInteger(saved.editing)&&saved.editing>=0&&saved.editing<tags.length?saved.editing:0;
+  render();editTag(editing);
+  if(typeof saved.location==='string')$('location').value=saved.location;
+  if(typeof saved.names==='string')$('names').value=saved.names;
+  document.querySelector('details.bulk-import').open=!!saved.bulkOpen;
+ }
+}catch{}
+window.addEventListener('pagehide',saveNameTagSession);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNameTagSession()});
 </script>
 </body></html>
